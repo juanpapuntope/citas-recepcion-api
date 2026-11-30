@@ -1,0 +1,299 @@
+{
+  "info": {
+    "name": "citas-recepcion-api",
+    "description": "Colección de pruebas de la rama 4 (cobros y caja) para citas-recepcion-api.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "rama 4 cobros y caja",
+      "item": [
+        {
+          "name": "1. Nombres (12 clientes, 6 terapistas, 8 servicios)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Cantidad correcta de clientes, terapistas y servicios', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(Object.keys(json.clientes)).to.have.lengthOf(12);",
+                  "    pm.expect(Object.keys(json.terapistas)).to.have.lengthOf(6);",
+                  "    pm.expect(Object.keys(json.servicios)).to.have.lengthOf(8);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/nombres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "nombres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Cobros pendientes (citas 3 y 21)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Incluye las citas 3 y 21 con campos esperados', function () {",
+                  "    const lista = pm.response.json();",
+                  "    const ids = lista.map(item => item.citaId);",
+                  "    pm.expect(ids).to.include(3);",
+                  "    pm.expect(ids).to.include(21);",
+                  "    lista.forEach(item => {",
+                  "        pm.expect(item).to.have.all.keys('citaId', 'clienteId', 'cliente', 'dni', 'servicio', 'costo', 'horaFin');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cobros/pendientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cobros",
+                "pendientes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Emitir comprobante para cita 21 (requiere rama-3 en main)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Comprobante emitido para cita 21', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.citaId).to.eql(21);",
+                  "    pm.expect(json.estado).to.eql('EMITIDO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"citaId\": 21,\n  \"tipo\": \"BOLETA\"\n}"
+            },
+            "description": "Emite comprobante para la cita 21 (endpoint implementado en rama-3-comprobantes) para comprobar en el siguiente paso que la cita 21 sale de pendientes.",
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Cobros pendientes tras emitir comprobante a cita 21 (sale de la lista)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Cita 21 ya no está en pendientes y cita 3 continúa', function () {",
+                  "    const ids = pm.response.json().map(item => item.citaId);",
+                  "    pm.expect(ids).to.include(3);",
+                  "    pm.expect(ids).to.not.include(21);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cobros/pendientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cobros",
+                "pendientes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Caja de hoy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Estructura completa de caja del día', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.all.keys('fecha', 'cantidadPagos', 'porMetodo', 'total');",
+                  "    pm.expect(json.porMetodo).to.have.all.keys('EFECTIVO', 'TARJETA', 'YAPE', 'PLIN');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/caja",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "caja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Caja de un día sin pagos (todo en 0)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Todo en 0 para un día sin pagos', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.fecha).to.eql('2020-01-01');",
+                  "    pm.expect(json.cantidadPagos).to.eql(0);",
+                  "    pm.expect(json.porMetodo.EFECTIVO).to.eql(0);",
+                  "    pm.expect(json.porMetodo.TARJETA).to.eql(0);",
+                  "    pm.expect(json.porMetodo.YAPE).to.eql(0);",
+                  "    pm.expect(json.porMetodo.PLIN).to.eql(0);",
+                  "    pm.expect(json.total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/caja?fecha=2020-01-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "caja"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "2020-01-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Caja con fecha inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Devuelve mensaje de error', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/caja?fecha=2026-13-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "caja"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "2026-13-01"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
