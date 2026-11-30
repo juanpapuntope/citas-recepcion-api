@@ -1,0 +1,13 @@
+package pe.edu.senati.citas_recepcion_api.comprobante.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import pe.edu.senati.citas_recepcion_api.comprobante.entity.Comprobante;
+import java.util.List;
+import java.util.Optional;
+
+public interface ComprobanteRepository extends JpaRepository<Comprobante, Integer> {
+    Optional<Comprobante> findTopBySerieOrderByNumeroDesc(String serie);
+    boolean existsByCitaIdAndEstado(Integer citaId, String estado);
+    List<Comprobante> findAllByOrderByIdDesc();
+    List<Comprobante> findByEstadoOrderByIdDesc(String estado);
+}
