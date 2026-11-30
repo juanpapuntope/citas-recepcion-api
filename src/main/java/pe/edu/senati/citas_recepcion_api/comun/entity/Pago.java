@@ -26,6 +26,18 @@ public class Pago {
     @Column(name = "nro_operacion", length = 30)
     private String nroOperacion;
 
-    protected Pago() {
+    public Pago() {
     }
+
+    public Long getId() { return id; }
+    public Long getComprobanteId() { return comprobanteId; }
+    public void setComprobanteId(Long comprobanteId) { this.comprobanteId = comprobanteId; }
+    public String getMetodo() { return metodo; }
+    public void setMetodo(String metodo) { this.metodo = metodo; }
+    public BigDecimal getMonto() { return monto; }
+    public void setMonto(BigDecimal monto) { this.monto = monto; }
+    public LocalDateTime getFecha() { return fecha; }
+    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+    public String getNroOperacion() { return nroOperacion; }
+    public void setNroOperacion(String nroOperacion) { this.nroOperacion = nroOperacion; }
 }

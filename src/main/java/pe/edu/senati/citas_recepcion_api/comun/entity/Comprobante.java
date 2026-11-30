@@ -38,4 +38,8 @@ public class Comprobante {
 
     protected Comprobante() {
     }
+
+    public Long getId() { return id; }
+    public BigDecimal getTotal() { return total; }
+    public String getEstado() { return estado; }
 }
