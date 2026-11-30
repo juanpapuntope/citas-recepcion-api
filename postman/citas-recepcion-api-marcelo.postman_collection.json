@@ -1,0 +1,224 @@
+{
+  "info": {
+    "_postman_id": "0e4b48c4-62af-438c-8bf2-8e0a1d75898c",
+    "name": "citas-recepcion-api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59007587",
+    "_collection_link": "https://go.postman.co/collection/59007587-0e4b48c4-62af-438c-8bf2-8e0a1d75898c?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "rama-3-comprobantes",
+      "item": [
+        {
+          "name": "1. Emitir boleta cita 21",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"citaId\": 21,\r\n  \"tipo\": \"BOLETA\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Emitir cita 21 duplicado",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"citaId\": 21, \"tipo\": \"BOLETA\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Emitir cita 24 no atendida",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"citaId\": 24,\r\n  \"tipo\": \"BOLETA\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Emitir tipo TICKET invalido",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"citaId\": 21,\r\n  \"tipo\": \"TICKET\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Emitir cita 999 no existe",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"citaId\": 999,\r\n  \"tipo\": \"BOLETA\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. Listar anulados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes?estado=ANULADO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "ANULADO"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. Anular comprobante creado",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes/20/anular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes",
+                "20",
+                "anular"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8. Anular otra vez duplicado",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comprobantes/20/anular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comprobantes",
+                "20",
+                "anular"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "value": ""
+    }
+  ]
+}
