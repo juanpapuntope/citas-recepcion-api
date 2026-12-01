@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.entity;
 
 import jakarta.persistence.Column;
@@ -32,6 +33,9 @@ public class Pago {
 
     @Column(name = "nro_operacion", length = 30)
     private String nroOperacion;
+
+    public Pago() {
+    }
 
     public Long getId() {
         return id;

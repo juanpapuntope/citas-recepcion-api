@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;

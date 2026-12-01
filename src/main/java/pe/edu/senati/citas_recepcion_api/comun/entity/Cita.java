@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.entity;
 
 import jakarta.persistence.Column;

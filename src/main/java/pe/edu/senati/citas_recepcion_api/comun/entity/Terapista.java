@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.entity;
 
 import jakarta.persistence.Column;
@@ -35,6 +36,9 @@ public class Terapista {
 
     @Column(nullable = false)
     private Boolean activo;
+
+    protected Terapista() {
+    }
 
     public Long getId() {
         return id;

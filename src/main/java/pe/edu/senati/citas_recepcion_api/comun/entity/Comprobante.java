@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.entity;
 
 import jakarta.persistence.Column;
@@ -47,6 +48,9 @@ public class Comprobante {
 
     @Column(nullable = false, length = 10)
     private String estado;
+
+    protected Comprobante() {
+    }
 
     public Long getId() {
         return id;
