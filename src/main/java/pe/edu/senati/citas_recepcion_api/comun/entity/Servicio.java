@@ -1,3 +1,4 @@
+
 package pe.edu.senati.citas_recepcion_api.comun.entity;
 
 import jakarta.persistence.Column;
@@ -7,10 +8,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import org.hibernate.annotations.Immutable;
 
+/** Entidad de solo lectura mapeada a la tabla servicios de citas_db. */
 @Entity
+@Immutable
 @Table(name = "servicios")
 public class Servicio {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -36,6 +41,31 @@ public class Servicio {
     protected Servicio() {
     }
 
-    public Long getId() { return id; }
-    public String getTitulo() { return titulo; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitulo() {
+        return titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public BigDecimal getCosto() {
+        return costo;
+    }
+
+    public Integer getDuracion() {
+        return duracion;
+    }
+
+    public String getFoto() {
+        return foto;
+    }
+
+    public Boolean getActivo() {
+        return activo;
+    }
 }
