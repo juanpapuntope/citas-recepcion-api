@@ -6,11 +6,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.senati.citas_recepcion_api.atencion.dto.AtencionResponse;
-import pe.edu.senati.citas_recepcion_api.atencion.dto.InicioAtencionRequest;
 import pe.edu.senati.citas_recepcion_api.comun.entity.Cita;
 import pe.edu.senati.citas_recepcion_api.comun.entity.Recepcionista;
 import pe.edu.senati.citas_recepcion_api.comun.repository.CitaRepository;
 import pe.edu.senati.citas_recepcion_api.comun.repository.RecepcionistaRepository;
+import pe.edu.senati.citas_recepcion_api.seguridad.SesionActual;
 
 @Service
 public class AtencionService {
@@ -23,18 +23,18 @@ public class AtencionService {
     }
 
     @Transactional
-    public AtencionResponse iniciar(Long citaId, InicioAtencionRequest request) {
+    public AtencionResponse iniciar(Long citaId) {
         Cita cita = buscarCita(citaId);
         if (!"RESERVADA".equals(cita.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita no está RESERVADA");
         }
-        Long recepcionistaId = request == null ? null : request.recepcionistaId();
+        Long recepcionistaId = SesionActual.id("recepcionistaId");
         if (recepcionistaId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El recepcionistaId es obligatorio");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión no contiene recepcionistaId");
         }
         Recepcionista recepcionista = recepcionistaRepository.findById(recepcionistaId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "El recepcionistaId no existe"));
+                        HttpStatus.BAD_REQUEST, "El recepcionistaId de la sesión no existe"));
 
         cita.setHoraInicio(LocalDateTime.now());
         cita.setRecepcionistaId(recepcionista.getId());

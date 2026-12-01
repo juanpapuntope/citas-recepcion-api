@@ -2,12 +2,14 @@ package pe.edu.senati.citas_recepcion_api;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -15,17 +17,22 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
+import pe.edu.senati.citas_recepcion_api.comun.repository.CitaRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
-@WithMockUser(roles = "RECEPCIONISTA")
 @Transactional
 class RamaUnoIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private CitaRepository citaRepository;
 
     @Test
     void loginRecepcionistaDevuelveSesionSinContrasena() throws Exception {
@@ -44,6 +51,8 @@ class RamaUnoIntegrationTest {
 
     @Test
     void validaRolYAgenda() throws Exception {
+        String tokenRosa = loginToken("rosa.medina@terapias.pe");
+
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"gerente@terapias.pe\",\"password\":\"Clave123\"}"))
@@ -59,7 +68,7 @@ class RamaUnoIntegrationTest {
                         .content("{\"email\":\"no-es-correo\",\"password\":\"Clave123\"}"))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/api/agenda"))
+        mockMvc.perform(get("/api/agenda").header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(6)))
                 .andExpect(jsonPath("$[0].horaProgramada").exists())
@@ -69,38 +78,58 @@ class RamaUnoIntegrationTest {
                 .andExpect(jsonPath("$[0].terapista").exists())
                 .andExpect(jsonPath("$[0].servicio").exists());
 
-        mockMvc.perform(get("/api/agenda").param("fecha", "2026-13-01"))
+        mockMvc.perform(get("/api/agenda").param("fecha", "2026-13-01")
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void iniciaYFinalizaAtencionesConEstadosCorrectos() throws Exception {
-        mockMvc.perform(patch("/api/atencion/25/inicio")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"recepcionistaId\":999}"))
-                .andExpect(status().isBadRequest());
+    void iniciaYFinalizaAtencionesConEstadosYRecepcionistaDelToken() throws Exception {
+        String tokenRosa = loginToken("rosa.medina@terapias.pe");
+        String tokenJorge = loginToken("jorge.castro@terapias.pe");
+
+        mockMvc.perform(patch("/api/atencion/24/inicio"))
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(patch("/api/atencion/24/inicio")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"recepcionistaId\":1}"))
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_ATENCION"));
+        assertEquals(1L, citaRepository.findById(24L).orElseThrow().getRecepcionistaId());
 
         mockMvc.perform(patch("/api/atencion/24/inicio")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"recepcionistaId\":1}"))
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(patch("/api/atencion/24/fin"))
+        mockMvc.perform(patch("/api/atencion/25/inicio")
+                        .header("Authorization", "Bearer " + tokenJorge))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EN_ATENCION"));
+        assertEquals(2L, citaRepository.findById(25L).orElseThrow().getRecepcionistaId());
+
+        mockMvc.perform(patch("/api/atencion/24/fin")
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ATENDIDA"));
 
-        mockMvc.perform(patch("/api/atencion/10/fin"))
+        mockMvc.perform(patch("/api/atencion/10/fin")
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isConflict());
-        mockMvc.perform(patch("/api/atencion/999/fin"))
+        mockMvc.perform(patch("/api/atencion/999/fin")
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(patch("/api/atencion/23/fin"))
+        mockMvc.perform(patch("/api/atencion/23/fin")
+                        .header("Authorization", "Bearer " + tokenRosa))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ATENDIDA"));
+    }
+
+    private String loginToken(String email) throws Exception {
+        String respuesta = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"Clave123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(respuesta).get("token").asText();
     }
 }
