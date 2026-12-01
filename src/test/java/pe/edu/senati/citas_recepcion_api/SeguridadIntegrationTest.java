@@ -1,15 +1,25 @@
 package pe.edu.senati.citas_recepcion_api;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,36 +29,84 @@ import pe.edu.senati.citas_recepcion_api.comun.repository.UsuarioRepository;
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
 class SeguridadIntegrationTest {
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private UsuarioRepository usuarios;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private ObjectMapper objectMapper;
 
-    @Autowired
-    private UsuarioRepository usuarios;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    @Value("${app.jwt.secreto}") private String secretoJwt;
 
     @Test
-    void contrasenasSeMigranAHashBcryptYLoginLasValida() throws Exception {
+    void loginDevuelveTokenDe60MinutosYConservaBcrypt() throws Exception {
         String hash = usuarios.findByEmail("rosa.medina@terapias.pe").orElseThrow().getPassword();
         assertNotEquals("Clave123", hash);
         assertTrue(hash.startsWith("$2"));
         assertTrue(passwordEncoder.matches("Clave123", hash));
 
-        mockMvc.perform(get("/api/agenda")
-                        .with(httpBasic("rosa.medina@terapias.pe", "Clave123")))
+        String respuesta = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"rosa.medina@terapias.pe\",\"password\":\"Clave123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.expiraEnMinutos").value(60))
+                .andExpect(jsonPath("$.usuarioId").value(10))
+                .andReturn().getResponse().getContentAsString();
+
+        String token = objectMapper.readTree(respuesta).get("token").asText();
+        mockMvc.perform(get("/api/agenda").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/agenda")
-                        .with(httpBasic("rosa.medina@terapias.pe", "incorrecta")))
+    }
+
+    @Test
+    void rutasProtegidasRechazanAusenciaTokenBasicYTokenAlteradoOVencido() throws Exception {
+        mockMvc.perform(get("/api/agenda")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/agenda").with(httpBasic("rosa.medina@terapias.pe", "Clave123")))
+                .andExpect(status().isUnauthorized());
+
+        String valido = tokenValido();
+        String alterado = valido.substring(0, valido.length() - 2) + "xx";
+        mockMvc.perform(get("/api/agenda").header("Authorization", "Bearer " + alterado))
+                .andExpect(status().isUnauthorized());
+
+        Date ahora = new Date();
+        String vencido = Jwts.builder()
+                .subject("rosa.medina@terapias.pe")
+                .claim("rol", "RECEPCIONISTA")
+                .issuedAt(new Date(ahora.getTime() - 120_000))
+                .expiration(new Date(ahora.getTime() - 60_000))
+                .signWith(Keys.hmacShaKeyFor(secretoJwt.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
+                .compact();
+        mockMvc.perform(get("/api/agenda").header("Authorization", "Bearer " + vencido))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void rutasApiRequierenAutenticacionYElRolRecepcionista() throws Exception {
-        mockMvc.perform(get("/api/agenda"))
+    void rolNoAutorizadoYErroresDeNegocioConservanSuEstado() throws Exception {
+        mockMvc.perform(get("/api/agenda").with(httpBasic("gerente@terapias.pe", "Clave123")))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/agenda")
-                        .with(httpBasic("gerente@terapias.pe", "Clave123")))
+
+        String tokenGerente = Jwts.builder()
+                .subject("gerente@terapias.pe")
+                .claim("rol", "GERENTE")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(secretoJwt.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
+                .compact();
+        mockMvc.perform(get("/api/agenda").header("Authorization", "Bearer " + tokenGerente))
                 .andExpect(status().isForbidden());
+
+        // El controlador de comprobantes responde 404 al buscar un identificador inexistente.
+        mockMvc.perform(get("/api/comprobantes/999999")
+                        .header("Authorization", "Bearer " + tokenValido()))
+                .andExpect(status().isNotFound());
+    }
+
+    private String tokenValido() throws Exception {
+        String respuesta = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"rosa.medina@terapias.pe\",\"password\":\"Clave123\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode json = objectMapper.readTree(respuesta);
+        return json.get("token").asText();
     }
 }

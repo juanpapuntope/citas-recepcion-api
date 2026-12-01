@@ -6,5 +6,7 @@ public record SesionResponse(
         String rol,
         Long recepcionistaId,
         String nombre,
-        String turno) {
+        String turno,
+        String token,
+        long expiraEnMinutos) {
 }
