@@ -3,7 +3,7 @@ package pe.edu.senati.citas_recepcion_api.comprobante.entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 
-@Entity
+@Entity(name = "ComprobanteCita")
 @Immutable
 @Table(name = "citas")
 public class Cita {

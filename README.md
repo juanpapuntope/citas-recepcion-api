@@ -14,4 +14,4 @@ Ramas: `rama-1-login-agenda-atencion`, `rama-2-pagos`, `rama-3-comprobantes`, `r
 
 Code → Codespaces → crear sobre la rama. Arranca solo. Puerto 8080 en **Public**.
 
-> El login compara contraseñas en texto plano solo para aprender (todos los usuarios de prueba: `Clave123`).
+> Los datos iniciales incluyen `Clave123` como contraseña de prueba. Al iniciar la API, las contraseñas que aún estén en texto plano se migran a hashes BCrypt; el login compara la contraseña recibida con ese hash.

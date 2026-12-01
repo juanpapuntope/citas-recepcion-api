@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
+@Entity(name = "ComprobanteRegistro")
 @Table(name = "comprobantes")
 public class Comprobante {
 

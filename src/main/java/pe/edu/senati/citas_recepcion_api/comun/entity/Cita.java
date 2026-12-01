@@ -6,6 +6,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
@@ -21,11 +24,23 @@ public class Cita {
     @Column(name = "cliente_id", nullable = false)
     private Long clienteId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id", insertable = false, updatable = false)
+    private Cliente cliente;
+
     @Column(name = "terapista_id", nullable = false)
     private Long terapistaId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "terapista_id", insertable = false, updatable = false)
+    private Terapista terapista;
+
     @Column(name = "servicio_id", nullable = false)
     private Long servicioId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "servicio_id", insertable = false, updatable = false)
+    private Servicio servicio;
 
     @Column(name = "recepcionista_id")
     private Long recepcionistaId;
@@ -57,6 +72,10 @@ public class Cita {
         return clienteId;
     }
 
+    public Cliente getCliente() {
+        return cliente;
+    }
+
     public void setClienteId(Long clienteId) {
         this.clienteId = clienteId;
     }
@@ -65,12 +84,20 @@ public class Cita {
         return terapistaId;
     }
 
+    public Terapista getTerapista() {
+        return terapista;
+    }
+
     public void setTerapistaId(Long terapistaId) {
         this.terapistaId = terapistaId;
     }
 
     public Long getServicioId() {
         return servicioId;
+    }
+
+    public Servicio getServicio() {
+        return servicio;
     }
 
     public void setServicioId(Long servicioId) {

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 import java.math.BigDecimal;
 
-@Entity
+@Entity(name = "ComprobanteServicio")
 @Immutable
 @Table(name = "servicios")
 public class Servicio {

@@ -37,7 +37,7 @@ public class AtencionService {
                         HttpStatus.BAD_REQUEST, "El recepcionistaId no existe"));
 
         cita.setHoraInicio(LocalDateTime.now());
-        cita.setRecepcionista(recepcionista);
+        cita.setRecepcionistaId(recepcionista.getId());
         cita.setEstado("EN_ATENCION");
         return convertir(citaRepository.save(cita));
     }

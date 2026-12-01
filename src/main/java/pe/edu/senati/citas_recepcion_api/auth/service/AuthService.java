@@ -2,6 +2,7 @@ package pe.edu.senati.citas_recepcion_api.auth.service;
 
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.senati.citas_recepcion_api.auth.dto.LoginRequest;
@@ -16,10 +17,13 @@ public class AuthService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private final UsuarioRepository usuarioRepository;
     private final RecepcionistaRepository recepcionistaRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UsuarioRepository usuarioRepository, RecepcionistaRepository recepcionistaRepository) {
+    public AuthService(UsuarioRepository usuarioRepository, RecepcionistaRepository recepcionistaRepository,
+            PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
         this.recepcionistaRepository = recepcionistaRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public SesionResponse login(LoginRequest request) {
@@ -37,7 +41,7 @@ public class AuthService {
 
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
-        if (!usuario.getPassword().equals(password)) {
+        if (!passwordEncoder.matches(password, usuario.getPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
         }
         if (!usuario.getActivo()) {

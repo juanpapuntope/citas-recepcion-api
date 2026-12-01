@@ -49,7 +49,7 @@ public class Comprobante {
     @Column(nullable = false, length = 10)
     private String estado;
 
-    protected Comprobante() {
+    public Comprobante() {
     }
 
     public Long getId() {

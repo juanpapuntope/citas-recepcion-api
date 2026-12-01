@@ -28,7 +28,7 @@ CREATE TABLE roles (
 CREATE TABLE usuarios (
   id             BIGINT        NOT NULL AUTO_INCREMENT,
   email          VARCHAR(100)  NOT NULL,
-  password       VARCHAR(60)   NOT NULL,   -- texto plano SOLO para aprender (la próxima clase se cifra)
+  password       VARCHAR(60)   NOT NULL,   -- BCrypt tras el primer arranque de la API
   rol_id         BIGINT        NOT NULL,
   activo         BOOLEAN       NOT NULL DEFAULT TRUE,
   creado_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,

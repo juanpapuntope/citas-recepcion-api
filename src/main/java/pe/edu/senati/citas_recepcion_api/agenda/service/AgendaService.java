@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.edu.senati.citas_recepcion_api.agenda.dto.CitaAgendaResponse;
 import pe.edu.senati.citas_recepcion_api.comun.entity.Cita;
@@ -19,6 +20,7 @@ public class AgendaService {
         this.citaRepository = citaRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<CitaAgendaResponse> listar(String fecha) {
         LocalDate dia = parsearFecha(fecha);
         LocalDateTime desde = dia.atStartOfDay();
